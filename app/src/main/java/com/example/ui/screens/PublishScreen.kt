@@ -140,12 +140,11 @@ fun PublishScreen(
         viewModel.tokenManager.syncFromCloud()
     }
 
-    // 3-Step Wizard state: 1 = Login/Auth, 2 = Details Form, 3 = Congratulations
+    // 2-Step Wizard state: 2 = Details Form, 3 = Congratulations (Login page removed)
     var currentStep by remember(form.submissionSuccess) {
         mutableIntStateOf(
             if (form.submissionSuccess) 3
-            else if (currentDeveloper != null) 2
-            else 1
+            else 2
         )
     }
 
@@ -860,16 +859,9 @@ private fun PublishPage2Details(
                     Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = SuccessGreen, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Publisher: @${currentDeveloper?.developerId ?: form.developerName.ifBlank { "anonymous" }}",
+                        text = "Publisher ID: @${viewModel.tokenManager.userId}",
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
                     )
-                }
-
-                TextButton(
-                    onClick = onChangeDeveloper,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                ) {
-                    Text("Change Account", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

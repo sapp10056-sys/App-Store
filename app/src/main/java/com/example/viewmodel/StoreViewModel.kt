@@ -122,13 +122,21 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             onResult(false, "Please enter a valid 10-digit mobile number.")
             return
         }
-        preferencesManager.setUserVerified(true)
-        preferencesManager.setUserEmail(cleanEmail)
-        preferencesManager.setUserPhone(cleanPhone)
-        _isUserVerified.value = true
 
-        tokenManager.loginWithEmailAndPhone(cleanEmail, cleanPhone, name) { success, msg ->
-            onResult(success, msg)
+        tokenManager.checkIsBanned(tokenManager.userId) { isBanned ->
+            if (isBanned) {
+                onResult(false, "Your account has been banned by the administrator. Access is denied.")
+                return@checkIsBanned
+            }
+
+            preferencesManager.setUserVerified(true)
+            preferencesManager.setUserEmail(cleanEmail)
+            preferencesManager.setUserPhone(cleanPhone)
+            _isUserVerified.value = true
+
+            tokenManager.loginWithEmailAndPhone(cleanEmail, cleanPhone, name) { success, msg ->
+                onResult(success, msg)
+            }
         }
     }
 

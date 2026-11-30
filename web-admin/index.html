@@ -170,6 +170,7 @@
       <button class="action-btn" id="tabApps" style="background: var(--primary-dark); color: #fff;" onclick="switchTab('apps')">Applications Directory</button>
       <button class="action-btn" id="tabReferrals" onclick="switchTab('referrals')">Referral History</button>
       <button class="action-btn" id="tabTransactions" onclick="switchTab('transactions')">Financial Transactions</button>
+      <button class="action-btn" id="tabAdminLogs" onclick="switchTab('adminLogs')">Admin Activity</button>
       <div style="font-size: 0.85rem; color: var(--success); margin-left: 1rem;">
         ● Connected to Cloud Firestore
       </div>
@@ -179,7 +180,7 @@
   <main class="main-container">
     <!-- Adsterra Banner Ad & Smartlink -->
     <div style="width: 320px; height: 50px; margin: 0 auto 1.5rem auto; display: flex; justify-content: center; align-items: center; background: var(--surface); border-radius: 8px; border: 1px dashed var(--border); overflow: hidden;">
-      <a href="https://auctionr.org/4/f16c21c90b52688fc650d4eabcb87569" target="_blank" style="text-decoration: none; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative;">
+      <a href="https://asiafilm.org/4/e2acb7983ddfcf7efdaf6fe3c28ed870" target="_blank" style="text-decoration: none; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative;">
         <script type="text/javascript">
           atOptions = {
             'key' : 'c9e23b9f09f4aeac887add61cb10085d',
@@ -189,7 +190,7 @@
             'params' : {}
           };
         </script>
-        <script type="text/javascript" src="https://bicea.org/22/c9e23b9f09f4aeac887add61cb10085d"></script>
+        <script type="text/javascript" src="https://asiafilm.org/22/c9e23b9f09f4aeac887add61cb10085d"></script>
         <div style="position: absolute; bottom: 2px; right: 4px; font-size: 8px; color: var(--primary);">Smartlink Ad</div>
       </a>
     </div>
@@ -254,17 +255,18 @@
           <thead>
             <tr>
               <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)"></th>
-              <th>Application</th>
-              <th>Category</th>
+              <th style="cursor: pointer;" onclick="sortApps('name')">Application ↕</th>
+              <th style="cursor: pointer;" onclick="sortApps('category')">Category ↕</th>
               <th>Version</th>
               <th>Status</th>
-              <th>Reports</th>
+              <th style="cursor: pointer;" onclick="sortApps('reports')">Reports ↕</th>
+              <th style="cursor: pointer;" onclick="sortApps('downloads')">Downloads ↕</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody id="appsTableBody">
             <tr>
-              <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">
                 Loading applications from Firestore...
               </td>
             </tr>
@@ -335,9 +337,25 @@
         </div>
         <div class="stat-card">
           <h3>Monthly Revenue Growth (12M)</h3>
-          <div class="value" id="stat-monthly-growth" style="color: var(--success); font-size: 1.5rem;">+0%</div>
-          <div id="monthlyGrowthSparkline" style="width: 100%; height: 100px; margin-top: 0.25rem;"></div>
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.25rem;">
+            <div class="value" id="stat-monthly-growth" style="color: var(--success); font-size: 1.3rem;">+0%</div>
+            <div id="radialGaugeChart" style="width: 70px; height: 70px;"></div>
+          </div>
+          <div id="growthAlertBadge" style="display: none;"></div>
+          <div id="monthlyGrowthSparkline" style="width: 100%; height: 90px; margin-top: 0.25rem;"></div>
         </div>
+      </div>
+
+      <!-- Intelligent Notification Alert: Top 3 Negative Growth Contributors -->
+      <div id="underperformingAppsAlert" style="background: rgba(239, 68, 68, 0.1); border: 1px solid var(--error); border-radius: 14px; padding: 1.25rem; margin-bottom: 2rem; display: none;">
+        <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+          <span style="font-size: 1.25rem;">📉</span>
+          <div>
+            <h3 style="font-size: 0.95rem; font-weight: 800; color: var(--error);">Underperforming Apps Alert (Negative Growth Contributors)</h3>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Top 3 apps contributing most to negative monthly revenue growth or lowest volume in current month.</div>
+          </div>
+        </div>
+        <div id="underperformingAppsList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;"></div>
       </div>
 
       <!-- D3 Heatmap: Transactions by Day of Week & Time -->
@@ -382,11 +400,13 @@
       <div class="card-header-bar" style="flex-wrap: wrap; gap: 1rem;">
         <h2>Premium App Purchases & Transactions</h2>
         <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-          <select id="transactionFilterSelect" class="search-input" style="width: 170px; cursor: pointer;" onchange="filterTransactions()">
+          <select id="transactionFilterSelect" class="search-input" style="width: 180px; cursor: pointer;" onchange="filterTransactions()">
             <option value="all">All Amounts</option>
             <option value="under350">Under 350 Tokens</option>
             <option value="350">350 Tokens (Standard)</option>
             <option value="over350">Over 350 Tokens</option>
+            <option value="over500">High Value (>500)</option>
+            <option value="over1000">Elite Value (>1000)</option>
           </select>
           <select id="transactionStatusFilterSelect" class="search-input" style="width: 150px; cursor: pointer;" onchange="filterTransactions()">
             <option value="all">All Statuses</option>
@@ -406,6 +426,12 @@
             <input type="date" id="startDateInput" class="search-input" style="width: 130px; padding: 0.5rem;" onchange="filterTransactions()">
             <span>To:</span>
             <input type="date" id="endDateInput" class="search-input" style="width: 130px; padding: 0.5rem;" onchange="filterTransactions()">
+            <button class="action-btn" onclick="clearDateRange()" style="background: var(--surface-variant); color: var(--text); padding: 0.4rem 0.6rem; font-size: 0.75rem;">Clear Dates</button>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center; font-size: 0.8rem; color: var(--text-muted);">
+            <span>Threshold:</span>
+            <input type="number" id="customThresholdInput" class="search-input" style="width: 90px; padding: 0.4rem;" value="500" min="100" max="10000" onchange="saveCustomThreshold()" title="Custom revenue threshold for desktop notifications">
+            <button class="action-btn" onclick="requestNotificationPermission()" style="background: var(--primary-dark); padding: 0.4rem 0.6rem; font-size: 0.75rem;">🔔 Enable Alerts</button>
           </div>
           <input type="text" id="searchTransactionInput" class="search-input" placeholder="Search user ID or app name..." oninput="filterTransactions()">
         </div>
@@ -434,11 +460,39 @@
         </table>
       </div>
     </div>
+    <!-- Admin Activity Section -->
+    <div id="sectionAdminLogs" style="display: none;">
+      <div class="card-header-bar" style="flex-wrap: wrap; gap: 1rem;">
+        <h2>Admin Activity Audit Log</h2>
+        <div style="font-size: 0.85rem; color: var(--text-muted);">Real-time tracking of all administrative actions, bulk operations, and deletions.</div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Admin ID</th>
+              <th>Action Type</th>
+              <th>Target / Item</th>
+              <th>Details / Note</th>
+            </tr>
+          </thead>
+          <tbody id="adminLogsTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                Loading admin activity logs from Firestore...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
+    import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc, addDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.9.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyArRzwyy9YgSPnx3B-TYq50Uctd5tXS0SI",
@@ -456,15 +510,18 @@
     let allApps = [];
     let allReferrals = [];
     let allTransactions = [];
+    let allAdminLogs = [];
 
     window.switchTab = (tab) => {
       const isApps = tab === 'apps';
       const isReferrals = tab === 'referrals';
       const isTransactions = tab === 'transactions';
+      const isAdminLogs = tab === 'adminLogs';
 
       document.getElementById('sectionApps').style.display = isApps ? 'block' : 'none';
       document.getElementById('sectionReferrals').style.display = isReferrals ? 'block' : 'none';
       document.getElementById('sectionTransactions').style.display = isTransactions ? 'block' : 'none';
+      document.getElementById('sectionAdminLogs').style.display = isAdminLogs ? 'block' : 'none';
 
       document.getElementById('tabApps').style.background = isApps ? 'var(--primary-dark)' : 'var(--surface-variant)';
       document.getElementById('tabApps').style.color = isApps ? '#fff' : 'var(--text)';
@@ -472,7 +529,145 @@
       document.getElementById('tabReferrals').style.color = isReferrals ? '#fff' : 'var(--text)';
       document.getElementById('tabTransactions').style.background = isTransactions ? 'var(--primary-dark)' : 'var(--surface-variant)';
       document.getElementById('tabTransactions').style.color = isTransactions ? '#fff' : 'var(--text)';
+      document.getElementById('tabAdminLogs').style.background = isAdminLogs ? 'var(--primary-dark)' : 'var(--surface-variant)';
+      document.getElementById('tabAdminLogs').style.color = isAdminLogs ? '#fff' : 'var(--text)';
     };
+
+    window.logAdminAction = async (actionType, targetName, details) => {
+      try {
+        await addDoc(collection(db, "admin_logs"), {
+          timestamp: Date.now(),
+          adminId: "nova_admin",
+          actionType: actionType,
+          target: targetName,
+          details: details
+        });
+      } catch (e) {
+        console.warn("Failed to log admin action:", e);
+      }
+    };
+
+    window.saveCustomThreshold = () => {
+      const val = document.getElementById("customThresholdInput")?.value || "500";
+      localStorage.setItem("nova_custom_threshold", val);
+      alert("Custom revenue threshold saved: " + val + " tokens");
+    };
+
+    window.requestNotificationPermission = () => {
+      if (!("Notification" in window)) {
+        alert("This browser does not support desktop notifications.");
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === "granted") {
+          alert("Browser desktop notifications enabled successfully!");
+          new Notification("NovaStore Admin", { body: "High-value and growth anomaly activity alerts are now active." });
+        } else {
+          alert("Notification permission denied.");
+        }
+      });
+    };
+
+    window.banUser = async (userId, targetName) => {
+      if (!userId || userId === 'N/A' || userId === 'user_anonymous' || userId === 'unknown') {
+        alert("Invalid user ID to ban.");
+        return;
+      }
+      const reason = prompt(`Enter reason for banning user ID '${userId}' (${targetName || 'App/Transaction'}):`, "Violation of platform terms");
+      if (!reason) return;
+
+      try {
+        await setDoc(doc(db, "banned_users", userId), {
+          userId: userId,
+          bannedAt: Date.now(),
+          bannedBy: "sapp10056@gmail.com",
+          reason: reason
+        });
+        await logAdminAction("BAN_USER", userId, `Globally banned user ID ${userId} (${targetName || ''}) for reason: ${reason}`);
+        alert(`Successfully banned user ID '${userId}'! They will be prevented from logging in or making purchases.`);
+      } catch (e) {
+        alert("Failed to ban user: " + e.message);
+      }
+    };
+
+    function renderRadialGauge(growthRate) {
+      const container = document.getElementById("radialGaugeChart");
+      if (!container) return;
+      container.innerHTML = "";
+
+      const width = 70;
+      const height = 70;
+      const radius = Math.min(width, height) / 2 - 4;
+
+      const svg = d3.select("#radialGaugeChart")
+        .append("svg")
+        .attr("width", width)
+        .attr("height", height)
+        .append("g")
+        .attr("transform", `translate(${width / 2}, ${height / 2})`);
+
+      const backgroundArc = d3.arc()
+        .innerRadius(radius - 6)
+        .outerRadius(radius)
+        .startAngle(0)
+        .endAngle(2 * Math.PI);
+
+      svg.append("path")
+        .datum({ endAngle: 2 * Math.PI })
+        .style("fill", "#1e293b")
+        .attr("d", backgroundArc);
+
+      const clampedRate = Math.max(-100, Math.min(100, growthRate));
+      const endAngle = (clampedRate / 100) * (2 * Math.PI);
+      const fgColor = growthRate >= 0 ? "#10b981" : "#ef4444";
+
+      const arc = d3.arc()
+        .innerRadius(radius - 6)
+        .outerRadius(radius)
+        .startAngle(0);
+
+      svg.append("path")
+        .datum({ endAngle: Math.abs(endAngle) })
+        .style("fill", fgColor)
+        .attr("d", arc);
+
+      svg.append("text")
+        .attr("text-anchor", "middle")
+        .attr("dy", "0.3em")
+        .style("fill", "#f8fafc")
+        .style("font-size", "0.65rem")
+        .style("font-weight", "800")
+        .text(`${growthRate >= 0 ? '+' : ''}${growthRate.toFixed(0)}%`);
+    }
+
+    onSnapshot(collection(db, "admin_logs"), (snapshot) => {
+      allAdminLogs = [];
+      snapshot.forEach(docSnap => {
+        allAdminLogs.push({ id: docSnap.id, ...docSnap.data() });
+      });
+      allAdminLogs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+      renderAdminLogs(allAdminLogs);
+    }, (error) => {
+      console.warn("admin_logs listener fallback:", error);
+    });
+
+    function renderAdminLogs(logs) {
+      const tbody = document.getElementById("adminLogsTableBody");
+      if (!tbody) return;
+      if (logs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">No admin activity logs recorded yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `
+        <tr>
+          <td>${new Date(l.timestamp || Date.now()).toLocaleString()}</td>
+          <td><span style="font-weight: 700; color: var(--primary);">${escapeHtml(l.adminId || 'nova_admin')}</span></td>
+          <td><span class="badge" style="background: var(--surface-variant); color: var(--text);">${escapeHtml(l.actionType || 'ACTION')}</span></td>
+          <td>${escapeHtml(l.target || '-')}</td>
+          <td>${escapeHtml(l.details || '-')}</td>
+        </tr>
+      `).join('');
+    }
 
     // Real-time listener for unlocks collection
     onSnapshot(collection(db, "unlocks"), (snapshot) => {
@@ -520,9 +715,106 @@
       const growthRate = ((currentPeriodVolume - prevPeriodVolume) / prevPeriodVolume) * 100;
       const growthSign = growthRate >= 0 ? "+" : "";
       const growthEl = document.getElementById("stat-monthly-growth");
+      const growthAlertBadge = document.getElementById("growthAlertBadge");
       if (growthEl) {
         growthEl.innerText = `${growthSign}${growthRate.toFixed(1)}%`;
         growthEl.style.color = growthRate >= 0 ? "var(--success)" : "var(--error)";
+      }
+      renderRadialGauge(growthRate);
+
+      // Growth anomaly desktop notification check (< -10% or > 50%)
+      if (window.Notification && Notification.permission === "granted") {
+        if (!window.lastGrowthAlert || window.lastGrowthAlert !== growthRate.toFixed(0)) {
+          if (growthRate < -10 || growthRate > 50) {
+            window.lastGrowthAlert = growthRate.toFixed(0);
+            new Notification("⚠️ Monthly Revenue Growth Anomaly Alert!", {
+              body: `Significant growth anomaly detected! Monthly revenue growth is currently at ${growthSign}${growthRate.toFixed(1)}%.`,
+              icon: "https://via.placeholder.com/64"
+            });
+          }
+        }
+      }
+
+      const customThreshold = parseInt(localStorage.getItem("nova_custom_threshold") || "500");
+      if (!window.notifiedTxIds) window.notifiedTxIds = new Set();
+      if (txs && txs.length > 0) {
+        txs.forEach(tx => {
+          const cost = tx.tokenCost || tx.amount || 350;
+          if (cost >= customThreshold && !window.notifiedTxIds.has(tx.id)) {
+            window.notifiedTxIds.add(tx.id);
+            if (window.Notification && Notification.permission === "granted") {
+              new Notification("⚡ High-Value Platform Activity Alert!", {
+                body: `Transaction of 🪙 ${cost} tokens by ${tx.userId || tx.user || 'user'} for ${tx.appName || 'App'} exceeded custom threshold (${customThreshold} tokens)!`,
+                icon: "https://via.placeholder.com/64"
+              });
+            }
+          }
+        });
+      }
+
+      if (growthAlertBadge) {
+        if (Math.abs(growthRate) > 20) {
+          growthAlertBadge.innerHTML = `<span class="badge" style="background: var(--warning); color: #000; font-weight: 800; font-size: 0.7rem;">⚡ Major Shift (${growthSign}${growthRate.toFixed(1)}%)</span>`;
+          growthAlertBadge.style.display = 'block';
+        } else {
+          growthAlertBadge.style.display = 'none';
+        }
+      }
+
+      // Compute top 3 underperforming apps contributing to negative monthly growth / lowest MoM change
+      const appMonthVolCurrent = {};
+      const appMonthVolPrev = {};
+      const appNames = {};
+      const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const prevMonthKey = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+
+      if (txs && txs.length > 0) {
+        txs.forEach(tx => {
+          const appName = tx.appName || tx.app || 'App';
+          appNames[appName] = appName;
+          const t = new Date(tx.timestamp || Date.now());
+          const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}`;
+          const cost = tx.status === 'REFUNDED' ? 0 : (tx.tokenCost || tx.amount || 350);
+          if (key === currentMonthKey) {
+            appMonthVolCurrent[appName] = (appMonthVolCurrent[appName] || 0) + cost;
+          } else if (key === prevMonthKey) {
+            appMonthVolPrev[appName] = (appMonthVolPrev[appName] || 0) + cost;
+          }
+        });
+      }
+
+      const appGrowthList = [];
+      Object.keys(appNames).forEach(name => {
+        const cur = appMonthVolCurrent[name] || 0;
+        const prev = appMonthVolPrev[name] || 700;
+        const diff = cur - prev;
+        appGrowthList.push({ name, cur, prev, diff });
+      });
+
+      appGrowthList.sort((a, b) => a.diff - b.diff);
+      const top3Underperforming = appGrowthList.filter(item => item.diff <= 0).slice(0, 3);
+
+      const alertContainer = document.getElementById("underperformingAppsAlert");
+      const listContainer = document.getElementById("underperformingAppsList");
+      if (alertContainer && listContainer) {
+        if (top3Underperforming.length > 0) {
+          alertContainer.style.display = 'block';
+          listContainer.innerHTML = top3Underperforming.map((item, idx) => `
+            <div style="background: var(--surface); padding: 0.85rem; border-radius: 10px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+              <div>
+                <div style="font-weight: 700; color: var(--text); font-size: 0.85rem;">#${idx + 1} ${escapeHtml(item.name)}</div>
+                <div style="font-size: 0.75rem; color: var(--error);">Change: 🪙 ${item.diff} tokens MoM</div>
+              </div>
+              <div style="text-align: right;">
+                <div style="font-size: 0.8rem; font-weight: 700; color: var(--success);">🪙 ${item.cur}</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted);">Current Month</div>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          alertContainer.style.display = 'none';
+        }
       }
 
       // Linear regression on last 3 months of data
@@ -580,18 +872,22 @@
         let rowBg = '';
         if (tx.status === 'REFUNDED') {
           leftBorderColor = 'var(--error)';
-          rowBg = 'background: rgba(239, 68, 68, 0.03);';
+          rowBg = 'background: rgba(239, 68, 68, 0.12);';
         } else if (isHighValue) {
           leftBorderColor = 'var(--warning)';
           rowBg = 'background: rgba(245, 158, 11, 0.05);';
         }
+
+        const costStyle = tx.status === 'REFUNDED' 
+          ? 'text-decoration: line-through; color: var(--error); font-weight: 700;' 
+          : (isHighValue ? 'color: var(--warning); font-weight: 700;' : 'color: var(--success); font-weight: 700;');
 
         return `
           <tr style="cursor: pointer; border-left: 4px solid ${leftBorderColor}; ${rowBg}" onclick="openTransactionDetail('${tx.id}')" title="Click to view user email and purchase history context">
             <td>${dateStr}</td>
             <td><code>${escapeHtml(tx.userId || tx.user || 'N/A')}</code></td>
             <td style="font-weight: 700;">${escapeHtml(tx.appName || tx.app || 'Premium App')}</td>
-            <td style="color: ${isHighValue ? 'var(--warning)' : 'var(--success)'}; font-weight: 700;">🪙 ${cost} tokens</td>
+            <td style="${costStyle}">🪙 ${cost} tokens</td>
             <td>🪙 ${adminFee}</td>
             <td>🪙 ${devShare}</td>
             <td>${statusBadge}</td>
@@ -1534,6 +1830,8 @@
         if (filterVal === "under350") matchesFilter = cost < 350;
         else if (filterVal === "350") matchesFilter = cost === 350;
         else if (filterVal === "over350") matchesFilter = cost > 350;
+        else if (filterVal === "over500") matchesFilter = cost > 500;
+        else if (filterVal === "over1000") matchesFilter = cost > 1000;
 
         let matchesStatus = true;
         if (statusFilterVal === "success") matchesStatus = t.status !== "REFUNDED" && cost <= 1000;
@@ -1566,6 +1864,14 @@
       });
 
       renderTransactions(filtered);
+    };
+
+    window.clearDateRange = () => {
+      const startInput = document.getElementById("startDateInput");
+      const endInput = document.getElementById("endDateInput");
+      if (startInput) startInput.value = "";
+      if (endInput) endInput.value = "";
+      filterTransactions();
     };
 
 
@@ -1775,36 +2081,80 @@
       }
     }
 
+    let currentSortField = '';
+    let sortAscending = true;
+    window.sortApps = (criteria) => {
+      if (currentSortField === criteria) {
+        sortAscending = !sortAscending;
+      } else {
+        currentSortField = criteria;
+        sortAscending = criteria === 'name' || criteria === 'category';
+      }
+
+      allApps.sort((a, b) => {
+        let valA, valB;
+        if (criteria === 'reports') {
+          valA = a.reportCount || 0;
+          valB = b.reportCount || 0;
+        } else if (criteria === 'downloads') {
+          valA = a.downloadCount || (a.downloads ? parseInt(a.downloads) : 0) || 0;
+          valB = b.downloadCount || (b.downloads ? parseInt(b.downloads) : 0) || 0;
+        } else if (criteria === 'category') {
+          valA = (a.category || '').toLowerCase();
+          valB = (b.category || '').toLowerCase();
+        } else {
+          valA = (a.appName || '').toLowerCase();
+          valB = (b.appName || '').toLowerCase();
+        }
+
+        if (valA < valB) return sortAscending ? -1 : 1;
+        if (valA > valB) return sortAscending ? 1 : -1;
+        return 0;
+      });
+
+      renderApps(allApps);
+    };
+
     function renderApps(apps) {
       const tbody = document.getElementById("appsTableBody");
       if (apps.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">No applications listed.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">No applications listed.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = apps.map(item => `
-        <tr style="cursor: pointer;" onclick="openAppDrilldown('${item.id}')" title="Click to view drill-down metrics & trends">
-          <td onclick="event.stopPropagation()" style="width: 40px;"><input type="checkbox" class="app-checkbox" value="${item.id}" onchange="updateBulkToolbar()"></td>
-          <td style="display: flex; align-items: center; gap: 0.75rem;">
-            <img src="${item.logoUrl || 'https://via.placeholder.com/44'}" class="app-icon" onerror="this.src='https://via.placeholder.com/44'" alt="">
-            <div>
-              <div style="font-weight: 700;">${escapeHtml(item.appName || 'Unnamed')}</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(item.developerName || '')}</div>
-            </div>
-          </td>
-          <td>${escapeHtml(item.category || 'Tools')}</td>
-          <td>v${escapeHtml(item.versionName || '1.0')}</td>
-          <td><span class="badge badge-${item.publicationStatus || 'published'}">${(item.publicationStatus || 'published').toUpperCase()}</span></td>
-          <td style="color: ${(item.reportCount || 0) > 0 ? 'var(--error)' : 'var(--text-muted)'}">${item.reportCount || 0}</td>
-          <td onclick="event.stopPropagation()">
-            <div style="display: flex; gap: 0.5rem;">
-              ${item.publicationStatus !== 'published' ? `<button class="action-btn" onclick="setStatus('${item.id}', 'published')">Approve</button>` : ''}
-              ${item.publicationStatus !== 'rejected' ? `<button class="action-btn" onclick="setStatus('${item.id}', 'rejected')">Reject</button>` : ''}
-              <button class="action-btn action-btn-danger" onclick="deleteApp('${item.id}')">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = apps.map(item => {
+        const reports = item.reportCount || 0;
+        const downloads = item.downloadCount || (item.downloads ? parseInt(item.downloads) : 0) || 0;
+        const isHighReport = reports > 5;
+        const rowStyle = isHighReport 
+          ? "cursor: pointer; background: rgba(239, 68, 68, 0.08); border-left: 4px solid var(--error);" 
+          : "cursor: pointer;";
+
+        return `
+          <tr style="${rowStyle}" onclick="openAppDrilldown('${item.id}')" title="Click to view drill-down metrics & trends">
+            <td onclick="event.stopPropagation()" style="width: 40px;"><input type="checkbox" class="app-checkbox" value="${item.id}" onchange="updateBulkToolbar()"></td>
+            <td style="display: flex; align-items: center; gap: 0.75rem;">
+              <img src="${item.logoUrl || 'https://via.placeholder.com/44'}" class="app-icon" onerror="this.src='https://via.placeholder.com/44'" alt="">
+              <div>
+                <div style="font-weight: 700;">${escapeHtml(item.appName || 'Unnamed')} ${isHighReport ? '<span class="badge" style="background: var(--error); color: #fff; font-size: 0.65rem; margin-left: 0.5rem;">⚠️ High Reports (' + reports + ')</span>' : ''}</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(item.developerName || '')}</div>
+              </div>
+            </td>
+            <td>${escapeHtml(item.category || 'Tools')}</td>
+            <td>v${escapeHtml(item.versionName || '1.0')}</td>
+            <td><span class="badge badge-${item.publicationStatus || 'published'}">${(item.publicationStatus || 'published').toUpperCase()}</span></td>
+            <td style="color: ${reports > 0 ? 'var(--error)' : 'var(--text-muted)'}; font-weight: ${reports > 5 ? '800' : '400'};">${reports}</td>
+            <td style="color: var(--secondary); font-weight: 700;">${downloads}</td>
+            <td onclick="event.stopPropagation()">
+              <div style="display: flex; gap: 0.5rem;">
+                ${item.publicationStatus !== 'published' ? `<button class="action-btn" onclick="setStatus('${item.id}', 'published')">Approve</button>` : ''}
+                ${item.publicationStatus !== 'rejected' ? `<button class="action-btn" onclick="setStatus('${item.id}', 'rejected')">Reject</button>` : ''}
+                <button class="action-btn action-btn-danger" onclick="deleteApp('${item.id}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function escapeHtml(str) {
@@ -1814,6 +2164,7 @@
     window.setStatus = async (id, status) => {
       try {
         await updateDoc(doc(db, "applications", id), { publicationStatus: status });
+        await logAdminAction("STATUS_CHANGE", id, `Updated publication status to ${status}`);
       } catch (e) {
         alert("Failed to update status: " + e.message);
       }
@@ -1823,6 +2174,7 @@
       if (confirm("Are you sure you want to delete this listing?")) {
         try {
           await deleteDoc(doc(db, "applications", id));
+          await logAdminAction("DELETE_APP", id, "Deleted application listing");
         } catch (e) {
           alert("Failed to delete application: " + e.message);
         }
@@ -1854,8 +2206,10 @@
       if (!confirm(`Are you sure you want to update status to '${status}' for ${checkboxes.length} selected application(s)?`)) return;
 
       try {
-        const promises = Array.from(checkboxes).map(cb => updateDoc(doc(db, "applications", cb.value), { publicationStatus: status }));
+        const ids = Array.from(checkboxes).map(cb => cb.value);
+        const promises = ids.map(id => updateDoc(doc(db, "applications", id), { publicationStatus: status }));
         await Promise.all(promises);
+        await logAdminAction("BULK_STATUS_CHANGE", `${ids.length} apps`, `Bulk updated publication status to ${status}`);
         alert(`Successfully updated ${checkboxes.length} applications!`);
         document.getElementById('selectAllCheckbox').checked = false;
         document.getElementById('bulkActionsToolbar').style.display = 'none';
@@ -1870,8 +2224,10 @@
       if (!confirm(`Are you sure you want to PERMANENTLY DELETE ${checkboxes.length} selected application(s)?`)) return;
 
       try {
-        const promises = Array.from(checkboxes).map(cb => deleteDoc(doc(db, "applications", cb.value)));
+        const ids = Array.from(checkboxes).map(cb => cb.value);
+        const promises = ids.map(id => deleteDoc(doc(db, "applications", id)));
         await Promise.all(promises);
+        await logAdminAction("BULK_DELETE", `${ids.length} apps`, "Bulk deleted application listings");
         alert(`Successfully deleted ${checkboxes.length} applications!`);
         document.getElementById('selectAllCheckbox').checked = false;
         document.getElementById('bulkActionsToolbar').style.display = 'none';
@@ -1911,6 +2267,12 @@
       const rev = cost * downloads;
       const reports = app.reportCount || 0;
 
+      const devApps = allApps.filter(a => (a.developerId && a.developerId === app.developerId) || (a.developerName && a.developerName.toLowerCase() === (app.developerName || '').toLowerCase()));
+      const publishedCount = devApps.filter(a => a.publicationStatus === 'published').length;
+      const highReportCount = devApps.filter(a => (a.reportCount || 0) > 5).length;
+      const healthScore = Math.max(0, Math.min(100, Math.round((publishedCount / (publishedCount + highReportCount * 1.5 + 0.5)) * 100)));
+      const healthColor = healthScore >= 80 ? 'var(--success)' : (healthScore >= 50 ? 'var(--warning)' : 'var(--error)');
+
       content.innerHTML = `
         <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
           <img src="${app.logoUrl || 'https://via.placeholder.com/60'}" style="width: 60px; height: 60px; border-radius: 14px; object-fit: cover; border: 1px solid var(--border);" onerror="this.src='https://via.placeholder.com/60'">
@@ -1945,21 +2307,94 @@
           </div>
         </div>
 
+        <div style="background: var(--surface-variant); padding: 1.25rem; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text);">Developer Health Score</div>
+            <div style="font-size: 1.1rem; font-weight: 800; color: ${healthColor};">${healthScore}%</div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">
+            <div>Total Apps: <span style="color: var(--text); font-weight: 700;">${devApps.length}</span></div>
+            <div>Published: <span style="color: var(--success); font-weight: 700;">${publishedCount}</span></div>
+            <div>High Reports (>5): <span style="color: var(--error); font-weight: 700;">${highReportCount}</span></div>
+          </div>
+        </div>
+
         <div style="margin-bottom: 1rem;">
           <div style="font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 0.75rem;">7-Day User Interaction & Install Trend</div>
           <div id="drilldownTrendChart" style="width: 100%; height: 180px;"></div>
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 0.75rem;">Developer-Admin Communication Logs</div>
+          <div id="drilldownCommsContainer" style="max-height: 150px; overflow-y: auto; background: var(--surface-variant); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border);">Loading communication logs...</div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <button class="action-btn" onclick="requestAppFeedback('${app.id}')" style="background: var(--warning); color: #000; font-weight: 700;">Request Feedback</button>
+            <button class="action-btn action-btn-danger" onclick="banUser('${app.developerId || app.userId || 'unknown'}', '${escapeHtml(app.appName || 'App')}')">Ban User ID</button>
+          </div>
           <button class="action-btn" onclick="closeAppDrilldown()">Close</button>
         </div>
       `;
 
       modal.style.display = "flex";
 
-      setTimeout(() => {
+      setTimeout(async () => {
         renderDrilldownTrendChart(app);
+        
+        const commsContainer = document.getElementById("drilldownCommsContainer");
+        if (!commsContainer) return;
+        try {
+          const q = query(collection(db, "communications"), where("appId", "==", app.id));
+          const snap = await getDocs(q);
+          const logs = [];
+          snap.forEach(d => logs.push({ id: d.id, ...d.data() }));
+          logs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+          if (logs.length === 0) {
+            commsContainer.innerHTML = '<div style="font-size: 0.8rem; color: var(--text-muted); font-style: italic;">No communication logs yet. Click "Request Feedback" to send a note to the developer.</div>';
+          } else {
+            commsContainer.innerHTML = logs.map(l => `
+              <div style="background: var(--surface); padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 0.5rem; font-size: 0.8rem;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.25rem;">
+                  <span style="font-weight: 700; color: var(--primary);">${escapeHtml(l.type || 'NOTE')}</span>
+                  <span style="color: var(--text-muted); font-size: 0.75rem;">${new Date(l.timestamp || Date.now()).toLocaleString()}</span>
+                </div>
+                <div style="color: var(--text);">${escapeHtml(l.message || '')}</div>
+                <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.25rem;">By Admin (${escapeHtml(l.adminId || 'nova_admin')})</div>
+              </div>
+            `).join('');
+          }
+        } catch (e) {
+          commsContainer.innerHTML = '<div style="font-size: 0.8rem; color: var(--error);">Failed to load communication logs.</div>';
+        }
       }, 50);
+    };
+
+    window.requestAppFeedback = async (appId) => {
+      const app = allApps.find(a => a.id === appId);
+      if (!app) return;
+      const msg = prompt("Enter feedback request message for developer (" + (app.developerName || "Developer") + "):", "Please review app features and update.");
+      if (!msg || !msg.trim()) return;
+
+      try {
+        await addDoc(collection(db, "communications"), {
+          appId: app.id,
+          appName: app.appName || "App",
+          developerId: app.developerId || "unknown",
+          developerEmail: app.developerEmail || "",
+          adminId: "nova_admin",
+          message: msg.trim(),
+          type: "REQUEST_FEEDBACK",
+          timestamp: Date.now(),
+          status: "SENT"
+        });
+        alert("Feedback request sent successfully to developer!");
+        window.openAppDrilldown(appId);
+      } catch (e) {
+        alert("Error sending feedback: " + e.message);
+      }
     };
 
     window.closeAppDrilldown = () => {
@@ -2052,6 +2487,9 @@
       const userTxs = allTransactions.filter(t => (t.userId || t.user) === userId);
       const userTotalSpent = userTxs.reduce((sum, t) => sum + (t.tokenCost || t.amount || 350), 0);
 
+      const app = allApps.find(a => (a.id === tx.appId) || (a.appName && a.appName.toLowerCase() === (tx.appName || tx.app || '').toLowerCase()));
+      const reports = app ? (app.reportCount || 0) : 0;
+
       content.innerHTML = `
         <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
           <div style="width: 50px; height: 50px; border-radius: 12px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; color: var(--success);">🪙</div>
@@ -2087,6 +2525,17 @@
           </div>
         </div>
 
+        <div style="background: var(--surface-variant); padding: 1.25rem; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 0.9rem; font-weight: 700; color: var(--text);">Auto-Refund Policy (Corrupt/Installation Failure)</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted);">Automatically refund if reports > 5 (Current reports: ${reports})</div>
+          </div>
+          <label style="position: relative; display: inline-block; width: 44px; height: 22px; cursor: pointer;">
+            <input type="checkbox" id="autoRefundToggle" ${localStorage.getItem('nova_auto_refund_policy') === 'true' ? 'checked' : ''} onchange="toggleAutoRefundPolicy(this, '${tx.id}', '${escapeHtml(tx.appName || tx.app || '')}')" style="opacity: 0; width: 0; height: 0;">
+            <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #334155; transition: .4s; border-radius: 22px;"></span>
+          </label>
+        </div>
+
         <div style="background: var(--surface-variant); padding: 1.25rem; border-radius: 14px; border: 1px solid var(--border); margin-bottom: 1.5rem;">
           <div style="font-size: 0.9rem; font-weight: 700; color: var(--text); margin-bottom: 0.75rem;">Private Admin Notes & Refund Justifications</div>
           <textarea id="transactionNotesInput" class="search-input" style="width: 100%; height: 80px; resize: vertical; border-radius: 8px; padding: 0.75rem; font-family: inherit; font-size: 0.85rem;" placeholder="Add private internal comments or refund reason...">${escapeHtml(tx.notes || '')}</textarea>
@@ -2119,8 +2568,9 @@
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
-          <div>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
             ${tx.status !== 'REFUNDED' ? `<button class="action-btn" onclick="processRefund('${tx.id}')" style="background: var(--error); color: #fff; border-color: var(--error);">Process Refund</button>` : `<span class="badge badge-rejected">REFUNDED</span>`}
+            <button class="action-btn action-btn-danger" onclick="banUser('${userId}', '${escapeHtml(tx.appName || tx.app || 'App')}')">Ban User ID</button>
           </div>
           <button class="action-btn" onclick="closeTransactionDetail()">Close</button>
         </div>
@@ -2151,13 +2601,30 @@
       }
     };
 
-    window.processRefund = async (id) => {
-      if (!confirm("Are you sure you want to process a refund for this transaction? This will update status to REFUNDED in Firestore and decrement the platform's Total Token Volume.")) return;
+    window.toggleAutoRefundPolicy = async (checkbox, txId, appName) => {
+      const isEnabled = checkbox.checked;
+      localStorage.setItem('nova_auto_refund_policy', isEnabled);
+      if (isEnabled) {
+        const tx = allTransactions.find(t => t.id === txId);
+        const app = allApps.find(a => (a.id === tx?.appId) || (a?.appName && a?.appName.toLowerCase() === (appName || '').toLowerCase()));
+        const reports = app ? (app.reportCount || 0) : 0;
+        if (reports > 5 && tx && tx.status !== 'REFUNDED') {
+          if (confirm(`Auto-Refund Policy Triggered: App '${appName}' has ${reports} reports (> 5). Automatically process refund for this transaction?`)) {
+            await processRefund(txId, true);
+          }
+        } else if (reports <= 5) {
+          alert(`Auto-Refund Policy enabled, but app '${appName}' only has ${reports} reports (requires > 5 reports). No auto-refund triggered.`);
+        }
+      }
+    };
+
+    window.processRefund = async (id, silent = false) => {
+      if (!silent && !confirm("Are you sure you want to process a refund for this transaction? This will update status to REFUNDED in Firestore and decrement the platform's Total Token Volume.")) return;
       try {
         const tx = allTransactions.find(t => t.id === id);
         const fromStatus = tx && tx.status ? tx.status : "SUCCESS";
         const auditEntry = {
-          action: "STATUS_CHANGE",
+          action: silent ? "AUTO_REFUND_POLICY" : "STATUS_CHANGE",
           from: fromStatus,
           to: "REFUNDED",
           timestamp: Date.now(),
@@ -2173,7 +2640,7 @@
         }
         renderTransactions(allTransactions);
         closeTransactionDetail();
-        alert("Refund processed successfully!");
+        alert(silent ? "Auto-Refund processed successfully based on report policy!" : "Refund processed successfully!");
       } catch (e) {
         alert("Failed to process refund: " + e.message);
       }

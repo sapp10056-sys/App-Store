@@ -563,6 +563,25 @@ class TokenManager(private val context: Context) {
         }
     }
 
+    fun checkIsBanned(targetUserId: String, onResult: (Boolean) -> Unit) {
+        scope.launch {
+            try {
+                val req = Request.Builder()
+                    .url("$rtdbBaseUrl/bannedUsers/$targetUserId.json")
+                    .get()
+                    .build()
+                val resp = httpClient.newCall(req).execute()
+                val b = if (resp.isSuccessful) {
+                    val body = resp.body?.string()?.trim()
+                    !body.isNullOrBlank() && body != "null"
+                } else false
+                withContext(Dispatchers.Main) { onResult(b) }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) { onResult(false) }
+            }
+        }
+    }
+
     /**
      * Refreshes user tokens and admin wallet balance from Firebase Realtime Database.
      */
@@ -1110,7 +1129,12 @@ class TokenManager(private val context: Context) {
     fun loginWithEmailAndPhone(email: String, phone: String, name: String, onComplete: (Boolean, String) -> Unit) {
         scope.launch {
             try {
-                val emailKey = email.replace(".", ",")
+                val cleanEmail = email.trim().lowercase()
+                val digest = java.security.MessageDigest.getInstance("SHA-256").digest(cleanEmail.toByteArray())
+                val hashHex = digest.joinToString("") { "%02x".format(it) }.take(10)
+                val deterministicUserId = "user_$hashHex"
+
+                val emailKey = cleanEmail.replace(".", ",")
                 val url = "$rtdbBaseUrl/userAccounts/$emailKey.json"
                 val req = Request.Builder().url(url).get().build()
                 val resp = httpClient.newCall(req).execute()
@@ -1126,19 +1150,19 @@ class TokenManager(private val context: Context) {
                 val finalUserId = if (!existingUserId.isNullOrBlank()) {
                     existingUserId
                 } else {
-                    userId
+                    deterministicUserId
                 }
 
                 prefs.edit()
                     .putString("unique_user_id", finalUserId)
-                    .putString("user_email", email)
+                    .putString("user_email", cleanEmail)
                     .putString("user_phone", phone)
                     .putString("user_name", name)
                     .apply()
 
                 val accountData = mapOf(
                     "userId" to finalUserId,
-                    "email" to email,
+                    "email" to cleanEmail,
                     "phone" to phone,
                     "name" to name,
                     "lastLoginAt" to System.currentTimeMillis()
@@ -1163,7 +1187,7 @@ class TokenManager(private val context: Context) {
                 syncFromCloud()
 
                 withContext(Dispatchers.Main) {
-                    onComplete(true, "Login successful! User ID: $finalUserId (Coins, Points & APKs Restored)")
+                    onComplete(true, "Login successful! User ID: $finalUserId (100% Persistent)")
                 }
             } catch (e: Exception) {
                 Log.w(tag, "loginWithEmailAndPhone error: ${e.message}")
